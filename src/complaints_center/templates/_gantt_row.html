@@ -1,8 +1,0 @@
-{% set sd = (t.start_date or t.due_date or '')|string %}{% set ed = (t.completion_date or t.due_date or t.start_date or '')|string %}
-<div class="d-flex"><div class="small text-truncate ps-3" style="width:280px;flex:0 0 280px"><a href="{{ url_for('crud.edit_view', name='tasks', rid=t.id, next=request.full_path) }}">{{ t._wbs }}</a> {{ t.title }}</div>
-<div class="flex-grow-1 gantt"><div class="row-g">
-{% if sd and ed %}{% set s0 = sd[:10]|todate %}{% set e0 = ed[:10]|todate %}{% if e0 < s0 %}{% set e0 = s0 %}{% endif %}
-<div class="bar {{ 'overdue' if t._delivery=='Overdue' else ('completed' if t.status=='Completed' else '') }}" title="{{ t.title }} ({{ sd[:10] }} → {{ ed[:10] }}, {{ t.pct_complete or 0 }}%)"
- style="inset-inline-start:{{ ((s0 - t0).days * W)|round(3) }}%;width:{{ ([((e0 - s0).days + 1) * W, 0.8]|max)|round(3) }}%">
- <div class="done" style="width:{{ t.pct_complete or 0 }}%"></div><span style="position:relative">{{ t.assigned_to or '' }}</span></div>{% endif %}
-<div class="todayline" style="inset-inline-start:{{ ((today - t0).days * W)|round(3) }}%"></div></div></div></div>

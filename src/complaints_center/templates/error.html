@@ -1,8 +1,0 @@
-{% extends "base.html" if user else "error_plain.html" %}
-{% block content %}
-<div class="card mt-4" style="max-width:560px"><div class="card-body text-center py-5">
-<div class="display-5 text-coral mb-2">{% if code %}{{ code }}{% else %}<i class="bi bi-info-circle"></i>{% endif %}</div>
-<p class="lead">{{ msg }}</p>
-{% if user %}<a href="{{ url_for('main.home') }}" class="btn btn-primary">{{ _('Back') }}</a>{% endif %}
-</div></div>
-{% endblock %}
