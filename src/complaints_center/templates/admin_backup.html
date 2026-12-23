@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block crumb %}{{ _('Control Panel') }}{% endblock %}
+{% block content %}{% include "_admin_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">{{ _('Database') }}</div><div class="card-body small">
+  <div><b>{{ 'Location' if lang=='en' else 'المسار' }}:</b> <code>{{ path }}</code></div>
+  <div><b>{{ 'Size' if lang=='en' else 'الحجم' }}:</b> {{ (size/1024)|round(1) }} KB</div>
+  <div class="mt-2">{% for k, v in counts.items() %}<span class="badge bg-light text-dark me-1">{{ k }}: {{ v }}</span>{% endfor %}</div>
+  <hr>
+  <a class="btn btn-sm btn-primary" href="{{ url_for('admin.backup_download') }}"><i class="bi bi-download"></i> {{ _('Download backup') }}</a>
+  <form method="post" class="d-inline"><input type="hidden" name="act" value="now"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-save"></i> {{ 'Backup now (to backups folder)' if lang=='en' else 'نسخ احتياطي الآن' }}</button></form>
+  <hr>
+  <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Replace ALL current data with the backup file? A safety copy of the current data is kept.')">
+    <input type="hidden" name="act" value="restore"><label class="form-label">{{ _('Restore from backup') }} (.db)</label>
+    <div class="input-group input-group-sm"><input type="file" name="file" accept=".db" class="form-control" required><button class="btn btn-coral">{{ 'Restore' if lang=='en' else 'استعادة' }}</button></div></form>
+  <hr>
+  <form method="post" onsubmit="return confirm('Change the database location? The current data will be copied there if the file does not exist.')"><input type="hidden" name="act" value="path">
+    <label class="form-label">{{ 'Database file location (advanced)' if lang=='en' else 'مسار ملف قاعدة البيانات (متقدم)' }}</label>
+    <div class="input-group input-group-sm"><input name="db_path" class="form-control" placeholder="{{ data_dir }}\complaints_center.db" value="{{ path }}"><button class="btn btn-outline-primary">{{ _('Save') }}</button></div>
+    <div class="text-muted mt-1">{{ 'Leave blank for the default. Restart the app after changing.' if lang=='en' else 'اتركه فارغاً للمسار الافتراضي. أعد تشغيل التطبيق بعد التغيير.' }}</div></form>
+</div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">{{ 'Backups' if lang=='en' else 'النسخ الاحتياطية' }} <span class="small text-muted">({{ bdir }})</span></div>
+<div class="small text-muted px-3 pt-2">{{ 'A daily automatic backup is kept for 14 days.' if lang=='en' else 'يتم حفظ نسخة تلقائية يومياً لمدة 14 يوماً.' }}</div>
+<table class="table table-sm mb-0 small"><thead><tr><th>File</th><th>Date</th><th>KB</th><th></th></tr></thead><tbody>
+{% for f, sz, mt in files %}<tr><td>{{ f }}</td><td>{{ mt|d(True) }}</td><td>{{ (sz/1024)|round(1) }}</td>
+<td><form method="post" onsubmit="return confirm('Restore this backup? Current data will be replaced (a safety copy is kept).')"><input type="hidden" name="act" value="restore_local"><input type="hidden" name="name" value="{{ f }}"><button class="btn btn-sm btn-light py-0">{{ 'Restore' if lang=='en' else 'استعادة' }}</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="text-muted">–</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

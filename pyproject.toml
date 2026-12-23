@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "complaints-center"
+version = "1.0.0"
+description = "General Complaints Performance Dashboard - local desktop web app (complaints, CST, escalations, KPIs, tasks, reports)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0,<4",
+    "waitress>=3.0",
+    "openpyxl>=3.1",
+    "reportlab>=4.0",
+    "arabic-reshaper>=3.0",
+    "python-bidi>=0.4",
+]
+
+[project.scripts]
+complaints-center = "complaints_center.cli:main"
+complaints-center-shortcut = "complaints_center.cli:shortcut"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+complaints_center = ["templates/*.html", "static/*", "static/vendor/*", "static/vendor/bi/*", "static/vendor/bi/fonts/*", "fonts/*"]

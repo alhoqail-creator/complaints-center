@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block crumb %}{{ _('Team Calendar') }}{% endblock %}
+{% block content %}
+{% set editable = can('calendar','edit') %}
+<div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="page-title"><i class="bi bi-calendar3"></i> {{ _('Team Calendar') }} {{ year }}</h1>
+  <form class="ms-auto d-flex gap-2" method="get">
+    <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">{% for y in range(year-2, year+3) %}<option {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+    <input type="hidden" name="month" value="{{ month }}">
+  </form>
+</div>
+<div class="d-flex flex-wrap gap-1 mb-2">
+  {% for mn in MONTHS %}<a class="btn btn-sm {{ 'btn-primary' if loop.index==month else 'btn-outline-primary' }}" href="{{ url_for('main.calendar', year=year, month=loop.index) }}">{{ mn }}</a>{% endfor %}
+</div>
+<div class="card mb-2"><div class="card-body py-2 d-flex flex-wrap gap-3 align-items-center small">
+  {% for code, v in CAL_CODES.items() %}<span><span class="code-pill" style="background:{{ v[2] }};color:{{ v[3] }}">{{ code }}</span> {{ v[1] if lang=='ar' else v[0] }}</span>{% endfor %}
+  <span><span class="code-pill" style="background:#E4D4F2">&nbsp;</span> {{ 'Weekend (Fri/Sat)' if lang=='en' else 'عطلة نهاية الأسبوع' }}</span>
+  <span><span class="code-pill" style="background:#FFD6DE">&nbsp;</span> {{ 'Public holiday' if lang=='en' else 'إجازة رسمية' }}</span>
+  {% if editable %}<span class="text-muted ms-auto">{{ 'Click a cell to choose a code. Blank = working normally.' if lang=='en' else 'اضغط على الخانة لاختيار الرمز. الفارغ = دوام عادي.' }}</span>{% endif %}
+</div></div>
+
+<div class="card"><div class="card-header d-flex">{{ MONTHS[month-1] }} {{ year }} <span class="ms-auto small text-muted">{{ _('Working days') }}: {{ month_wd }}</span></div>
+<div class="table-responsive"><table class="table table-bordered table-sm cal mb-0">
+<thead><tr><th class="name">{{ _('Employee') }}</th>
+{% for dd in days %}<th class="{{ 'we' if dd.weekday() in wk }} {{ 'today' if dd==today }}" title="{{ hol_names.get(dd,'') }}">{{ dd.day }}<br><span class="fw-normal" style="font-size:.6rem">{{ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][dd.weekday()] }}</span></th>{% endfor %}
+{% for code in CAL_CODES %}<th>{{ code }}</th>{% endfor %}<th style="min-width:70px">{{ 'Avail. WD' if lang=='en' else 'المتاح' }}</th></tr></thead>
+<tbody>
+{% for sm in summary %}{% set m = sm.m %}<tr>
+<td class="name">{{ m.full_name }}</td>
+{% for dd in days %}{% set key = (m.username|lower, dd.isoformat()) %}{% set code = marks.get(key) %}
+<td class="cell {{ 'we' if dd.weekday() in wk }} {{ 'hol' if dd in hol }}" data-u="{{ m.username }}" data-d="{{ dd.isoformat() }}"
+  {% if code %}style="background:{{ CAL_CODES[code][2] }};color:{{ CAL_CODES[code][3] }}"{% endif %}>{{ code or '' }}</td>{% endfor %}
+{% for code in CAL_CODES %}<td>{{ sm.mo[code] or '' }}</td>{% endfor %}<td class="fw-bold">{{ sm.avail }}</td></tr>
+{% endfor %}</tbody></table></div></div>
+
+<div class="section-bar mt-3">{{ _('Annual summary') }} {{ year }}</div>
+<div class="card"><table class="table table-sm table-striped mb-0 text-center">
+<thead><tr><th class="text-start">{{ _('Employee') }}</th>{% for code, v in CAL_CODES.items() %}<th>{{ code }} – {{ v[1] if lang=='ar' else v[0] }}</th>{% endfor %}<th>{{ _('Entitlement') }}</th><th>{{ _('Vacation balance') }}</th></tr></thead>
+<tbody>{% for sm in summary %}<tr><td class="text-start">{{ sm.m.full_name }}</td>{% for code in CAL_CODES %}<td>{{ sm.yr[code] }}</td>{% endfor %}<td>{{ sm.ent }}</td>
+<td class="fw-bold {{ 'text-danger' if sm.bal < 0 }}">{{ sm.bal }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="small text-muted mt-1">{{ 'Entitlement per employee can be set on the Team page; default in Settings. Public holidays are maintained in Settings → Holidays.' if lang=='en' else 'يمكن تحديد رصيد كل موظف من صفحة الفريق، والافتراضي من الإعدادات.' }}</div>
+
+{% if editable %}
+<div class="dropdown-menu shadow p-1" id="code-menu" style="position:absolute">
+  {% for code, v in CAL_CODES.items() %}<button class="dropdown-item small" data-code="{{ code }}"><span class="code-pill" style="background:{{ v[2] }};color:{{ v[3] }}">{{ code }}</span> {{ v[1] if lang=='ar' else v[0] }}</button>{% endfor %}
+  <div class="dropdown-divider"></div><button class="dropdown-item small" data-code=""><i class="bi bi-eraser"></i> {{ _('Clear') }}</button>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if editable %}
+<script>
+const CODES = {{ CAL_CODES|tojson_safe }};
+const menu = document.getElementById('code-menu'); let target = null;
+document.querySelectorAll('td.cell').forEach(td => td.addEventListener('click', ev => {
+  target = td; menu.style.display = 'block';
+  menu.style.left = (ev.pageX - 10) + 'px'; menu.style.top = (ev.pageY + 8) + 'px'; ev.stopPropagation();
+}));
+document.addEventListener('click', () => { menu.style.display = 'none'; });
+menu.querySelectorAll('button').forEach(b => b.addEventListener('click', async ev => {
+  ev.stopPropagation(); menu.style.display = 'none'; if (!target) return;
+  const code = b.dataset.code;
+  try {
+    await postJSON('/api/calendar', { username: target.dataset.u, day: target.dataset.d, code });
+    target.textContent = code;
+    if (code) { target.style.background = CODES[code][2]; target.style.color = CODES[code][3]; } else { target.style.background = ''; target.style.color = ''; }
+  } catch (e) { alert(e); }
+}));
+</script>
+{% endif %}
+{% endblock %}

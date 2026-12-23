@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block crumb %}{{ _('Control Panel') }}{% endblock %}
+{% block content %}{% include "_admin_nav.html" %}
+<form class="mb-2 d-flex gap-2" style="max-width:420px"><input name="q" class="form-control form-control-sm" value="{{ q }}" placeholder="{{ _('Search') }}"><button class="btn btn-sm btn-primary">{{ _('Search') }}</button></form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-striped mb-0 small">
+<thead><tr><th>Time</th><th>{{ _('Username') }}</th><th>Action</th><th>Entity</th><th>Record</th><th>{{ _('Details') }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="text-nowrap">{{ r.ts|d(True) }}</td><td>{{ r.username }}</td><td>{{ r.action }}</td><td>{{ r.entity }}</td><td>{{ r.record_id }}</td><td>{{ (r.details or '')[:160] }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

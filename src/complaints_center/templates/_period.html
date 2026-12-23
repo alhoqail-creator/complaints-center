@@ -1,0 +1,8 @@
+{# period selector: needs p, MONTHS, PERIODS, years #}
+<div class="col-auto"><label class="form-label">{{ _('Year') }}</label><select name="year" class="form-select form-select-sm">{% for y in years %}<option {{ 'selected' if y==p.year }}>{{ y }}</option>{% endfor %}</select></div>
+<div class="col-auto"><label class="form-label">{{ _('Period') }}</label><select name="period" class="form-select form-select-sm" onchange="document.getElementById('custom-range').style.display = this.value=='Custom' ? '' : 'none'">
+  {% for x in PERIODS %}<option value="{{ x }}" {{ 'selected' if x==p.period }}>{{ _(x) if x=='Custom' else x }}</option>{% endfor %}</select></div>
+<div class="col-auto"><label class="form-label">{{ _('Month') }}</label><select name="month" class="form-select form-select-sm">{% for mn in MONTHS %}<option value="{{ loop.index }}" {{ 'selected' if loop.index==p.month }}>{{ mn }}</option>{% endfor %}</select></div>
+<div class="col-auto" id="custom-range" style="{{ '' if p.period=='Custom' else 'display:none' }}"><div class="d-flex gap-1">
+  <div><label class="form-label">{{ _('From') }}</label><input type="date" name="from" class="form-control form-control-sm" value="{{ p.dfrom }}"></div>
+  <div><label class="form-label">{{ _('To') }}</label><input type="date" name="to" class="form-control form-control-sm" value="{{ p.dto }}"></div></div></div>

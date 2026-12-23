@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block crumb %}{{ _('Monthly Totals') }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-2"><h1 class="page-title"><i class="bi bi-123"></i> {{ _('Monthly Totals') }} {{ year }}</h1>
+<form class="ms-auto" method="get"><select name="year" class="form-select form-select-sm" onchange="this.form.submit()">{% for y in range(year-3, year+3) %}<option {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select></form></div>
+<p class="small text-muted">{{ 'At each month end, enter the TOTAL number of complaints received that month (department level). Escalated to CST % = CST complaints created in the period ÷ these totals.' if lang=='en' else 'في نهاية كل شهر أدخل إجمالي الشكاوى المستلمة في الشهر. نسبة التصعيد للهيئة = شكاوى الهيئة ÷ هذا الإجمالي.' }}</p>
+<form method="post" class="card"><input type="hidden" name="year" value="{{ year }}"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<thead><tr><th>{{ _('Month') }}</th><th style="width:170px">{{ 'Total complaints received' if lang=='en' else 'إجمالي الشكاوى المستلمة' }}</th><th>{{ 'General complaints in app' if lang=='en' else 'الشكاوى العامة في التطبيق' }}</th>
+<th>{{ 'CST escalations' if lang=='en' else 'تصعيدات الهيئة' }}</th><th>{{ _('Escalated to CST %') }}</th><th>{{ _('Notes') }}</th><th>{{ 'Entered by' if lang=='en' else 'أدخله' }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="fw-semibold">{{ r.name }} {{ year }}</td>
+<td><input name="t_{{ r.m }}" class="form-control form-control-sm" style="background:#FFE5EB" value="{{ r.total if r.total is not none else '' }}" {{ 'disabled' if not can('monthly','edit') }}></td>
+<td>{{ r.gen }}</td><td>{{ r.cst }}</td><td>{{ r.pct|pct(2) }}</td>
+<td><input name="n_{{ r.m }}" class="form-control form-control-sm" value="{{ r.notes or '' }}" {{ 'disabled' if not can('monthly','edit') }}></td><td class="small text-muted">{{ r.by }}</td></tr>{% endfor %}
+<tr class="table-light fw-bold"><td>{{ _('Total') }}</td><td>{{ rows|selectattr('total')|sum(attribute='total') }}</td><td>{{ rows|sum(attribute='gen') }}</td><td>{{ rows|sum(attribute='cst') }}</td><td colspan="3"></td></tr>
+</tbody></table></div>
+{% if can('monthly','edit') %}<div class="card-footer bg-white"><button class="btn btn-primary btn-sm"><i class="bi bi-save"></i> {{ _('Save') }}</button></div>{% endif %}
+</form>
+{% endblock %}
